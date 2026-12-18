@@ -774,29 +774,15 @@ export default function App() {
     .slice(0, 5);
 
   const openModal = (type, record = null) => {
-    const managerOnly = ["product", "purchase", "debt", "repayment", "expense", "adjustment"];
-    if (managerOnly.includes(type) && !isFinance) {
-      setNotice("This action is restricted to the Owner and Trusted Manager.");
-      return;
-    }
-    if (type === "team" && !isOwner) {
-      setNotice("Only the Owner can manage team members.");
+    const financeOnlyActions = new Set(["product", "purchase", "adjustment", "expense", "debt"]);
+    if (role === "Staff" && financeOnlyActions.has(type)) {
+      setNotice("You do not have permission to perform this action.");
       return;
     }
     setModal({ type, record });
   };
   const closeModal = () => setModal(null);
   const setPage = (name) => {
-    const restrictedFinancePages = ["Debts", "Reports"];
-    const restrictedOwnerPages = ["Team", "Settings"];
-    if (restrictedFinancePages.includes(name) && !isFinance) {
-      setNotice("This page is restricted to the Owner and Trusted Manager.");
-      name = "Dashboard";
-    }
-    if (restrictedOwnerPages.includes(name) && !isOwner) {
-      setNotice("Only the Owner can access this page.");
-      name = "Dashboard";
-    }
     setActive(name);
     setMobileOpen(false);
     setQuery("");
@@ -1184,6 +1170,7 @@ export default function App() {
           tone="green"
           change="8.2%"
           note="vs. last month"
+          hide={!isFinance}
         />
         <StatCard
           label="Today's sales"
@@ -1403,11 +1390,9 @@ export default function App() {
         title="Products"
         description="Manage your shop items, pricing and product details."
         action={
-          isFinance ? (
-            <Button onClick={() => openModal("product")} icon={Plus}>
-              Add product
-            </Button>
-          ) : null
+          isFinance ? <Button onClick={() => openModal("product")} icon={Plus}>
+            Add product
+          </Button> : null
         }
       />
       <div className="toolbar">
@@ -1451,7 +1436,7 @@ export default function App() {
                 <th>SKU</th>
                 <th>CATEGORY</th>
                 <th>STOCK</th>
-                <th>COST PRICE</th>
+                {isFinance && <th>COST PRICE</th>}
                 <th>SELLING PRICE</th>
                 <th>STATUS</th>
                 <th></th>
@@ -1489,7 +1474,7 @@ export default function App() {
                       <b>{p.stock}</b>{" "}
                       <span className="muted-small">{p.unit}</span>
                     </td>
-                    <td>{money(p.costPrice)}</td>
+                    {isFinance && <td>{money(p.costPrice)}</td>}
                     <td>{money(p.sellingPrice)}</td>
                     <td>
                       {p.stock <= p.reorderLevel ? (
@@ -1499,15 +1484,13 @@ export default function App() {
                       )}
                     </td>
                     <td>
-                      {isFinance && (
-                        <button
-                          className="icon-button small"
-                          onClick={() => openModal("product", p)}
-                          aria-label={`Edit ${p.name}`}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                      )}
+                      {isFinance && <button
+                        className="icon-button small"
+                        onClick={() => openModal("product", p)}
+                        aria-label={`Edit ${p.name}`}
+                      >
+                        <Pencil size={15} />
+                      </button>}
                     </td>
                   </tr>
                 ))}
@@ -1518,11 +1501,9 @@ export default function App() {
               title="No products yet"
               description="Add your first product to start managing stock."
               action={
-                isFinance ? (
-                  <Button onClick={() => openModal("product")}>
-                    Add product
-                  </Button>
-                ) : null
+                isFinance ? <Button onClick={() => openModal("product")}>
+                  Add product
+                </Button> : null
               }
             />
           )}
@@ -1538,12 +1519,12 @@ export default function App() {
         title="Inventory"
         description="See what is available, what is running low and what needs replenishing."
         action={
-          <Button
+          isFinance ? <Button
             onClick={() => openModal("adjustment")}
             icon={SlidersHorizontal}
           >
             Adjust stock
-          </Button>
+          </Button> : null
         }
       />
       <div className="stat-grid compact-stats">
@@ -1574,6 +1555,7 @@ export default function App() {
           icon={CircleDollarSign}
           tone="purple"
           note="At current cost price"
+          hide={!isFinance}
         />
       </div>
       <div className="panel table-panel">
@@ -1599,7 +1581,7 @@ export default function App() {
                 <th>AVAILABLE</th>
                 <th>REORDER LEVEL</th>
                 <th>STOCK LEVEL</th>
-                <th>STOCK VALUE</th>
+                {isFinance && <th>STOCK VALUE</th>}
                 <th>STATUS</th>
                 <th></th>
               </tr>
@@ -1638,7 +1620,7 @@ export default function App() {
                         </span>
                       </div>
                     </td>
-                    <td>{money(p.stock * p.costPrice)}</td>
+                    {isFinance && <td>{money(p.stock * p.costPrice)}</td>}
                     <td>
                       {p.stock <= p.reorderLevel ? (
                         <Badge tone="orange">Reorder now</Badge>
@@ -1647,12 +1629,13 @@ export default function App() {
                       )}
                     </td>
                     <td>
-                      <button
+                      {isFinance && <button
                         className="icon-button small"
                         onClick={() => openModal("adjustment", p)}
+                        aria-label={`Adjust ${p.name} stock`}
                       >
                         <SlidersHorizontal size={15} />
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}
@@ -1678,7 +1661,7 @@ export default function App() {
           <tbody>{(selectedProduct.batches || []).map((batch) => <tr key={batch.id}><td>{batch.batchNumber || "—"}</td><td>{batch.receivedQty ?? batch.qty} {selectedProduct.unit}</td><td>{batch.qty} {selectedProduct.unit}</td>{isFinance && <td>{money(batch.cost)}</td>}<td>{batch.expiry ? shortDate(batch.expiry) : "Not recorded"}</td></tr>)}</tbody></table>
           {!(selectedProduct.batches || []).length && <EmptyState title="No batch history available" description="New stock received through Purchases will appear here." />}</div>
         </div>
-        <div style={{ display: "flex", justifyContent: "flex-end" }}><Button onClick={() => { const product = selectedProduct; setSelectedProduct(null); openModal("product", product); }} icon={Pencil}>Edit product</Button></div>
+        {isFinance && <div style={{ display: "flex", justifyContent: "flex-end" }}><Button onClick={() => { const product = selectedProduct; setSelectedProduct(null); openModal("product", product); }} icon={Pencil}>Edit product</Button></div>}
       </div>
     </Modal>
   );
@@ -1799,11 +1782,9 @@ export default function App() {
         title="Purchases"
         description="Record new stock received from suppliers and keep batch details."
         action={
-          isFinance ? (
-            <Button onClick={() => openModal("purchase")} icon={Plus}>
-              Record purchase
-            </Button>
-          ) : null
+          isFinance ? <Button onClick={() => openModal("purchase")} icon={Plus}>
+            Record purchase
+          </Button> : null
         }
       />
       <div className="stat-grid compact-stats">
@@ -1820,6 +1801,7 @@ export default function App() {
           icon={CircleDollarSign}
           tone="green"
           note="Recorded purchase costs"
+          hide={!isFinance}
         />
         <StatCard
           label="Suppliers"
@@ -1854,7 +1836,7 @@ export default function App() {
                 <th>SUPPLIER</th>
                 <th>QUANTITY</th>
                 <th>PRODUCT LINES</th>
-                <th>TOTAL COST</th>
+                {isFinance && <th>TOTAL COST</th>}
                 <th>DETAILS</th>
                 <th>RECORDED BY</th>
               </tr>
@@ -1870,18 +1852,18 @@ export default function App() {
                       <td>{p.supplier}</td>
                       <td>{p.qty}</td>
                       <td>{p.items?.length || 0} batches / lines</td>
-                      <td><b>{money(p.total)}</b></td>
+                      {isFinance && <td><b>{money(p.total)}</b></td>}
                       <td><Button size="sm" variant="secondary" onClick={() => setExpandedPurchaseId(expandedPurchaseId === p.id ? null : p.id)}>{expandedPurchaseId === p.id ? "Hide details" : "View details"}</Button></td>
                       <td>{p.by || "—"}</td>
                     </tr>
                     {expandedPurchaseId === p.id && (
-                      <tr><td colSpan="8"><div style={{ padding: 12, background: "var(--surface-muted, #f8faf9)", borderRadius: 10 }}>
+                      <tr><td colSpan={isFinance ? 8 : 7}><div style={{ padding: 12, background: "var(--surface-muted, #f8faf9)", borderRadius: 10 }}>
                         <p><b>Invoice:</b> {p.purchaseNumber || "—"} · <b>Supplier:</b> {p.supplier} · <b>Date:</b> {shortDate(p.date)}</p>
-                        <div className="table-scroll"><table><thead><tr><th>PRODUCT</th><th>BATCH</th><th>QUANTITY</th><th>UNIT COST</th><th>LINE TOTAL</th><th>EXPIRY</th></tr></thead><tbody>
-                          {(p.items || []).map((item, index) => <tr key={`${p.id}-${index}`}><td>{item.product}</td><td>{item.batchNumber || "—"}</td><td>{item.qty} {item.unit}</td><td>{money(item.costPrice)}</td><td>{money(item.total)}</td><td>{item.expiry ? shortDate(item.expiry) : "Not recorded"}</td></tr>)}
+                        <div className="table-scroll"><table><thead><tr><th>PRODUCT</th><th>BATCH</th><th>QUANTITY</th>{isFinance && <><th>UNIT COST</th><th>LINE TOTAL</th></>}<th>EXPIRY</th></tr></thead><tbody>
+                          {(p.items || []).map((item, index) => <tr key={`${p.id}-${index}`}><td>{item.product}</td><td>{item.batchNumber || "—"}</td><td>{item.qty} {item.unit}</td>{isFinance && <><td>{money(item.costPrice)}</td><td>{money(item.total)}</td></>}<td>{item.expiry ? shortDate(item.expiry) : "Not recorded"}</td></tr>)}
                         </tbody></table></div>
                         {p.notes && <p>Notes: {p.notes}</p>}
-                        <p><b>Invoice total: {money(p.total)}</b></p>
+                        {isFinance && <p><b>Invoice total: {money(p.total)}</b></p>}
                       </div></td></tr>
                     )}
                   </React.Fragment>
@@ -2019,11 +2001,9 @@ export default function App() {
         title="Debt tracking"
         description="Keep customer balances, repayments and due amounts organised."
         action={
-          isFinance ? (
-            <Button onClick={() => openModal("debt")} icon={Plus}>
-              Add debt record
-            </Button>
-          ) : null
+          <Button onClick={() => openModal("debt")} icon={Plus}>
+            Add debt record
+          </Button>
         }
       />
       <div className="stat-grid compact-stats">
@@ -2115,7 +2095,7 @@ export default function App() {
                       )}
                     </td>
                     <td>
-                      {isFinance && balance > 0 && (
+                      {balance > 0 && (
                         <button
                           className="text-link"
                           onClick={() => openModal("repayment", d)}
@@ -2537,14 +2517,7 @@ export default function App() {
     Team: renderTeam,
     Settings: renderSettings,
   };
-  const restrictedFinancePages = ["Debts", "Reports"];
-  const restrictedOwnerPages = ["Team", "Settings"];
-  const pageAllowed =
-    (!restrictedFinancePages.includes(active) || isFinance) &&
-    (!restrictedOwnerPages.includes(active) || isOwner);
-  const pageContent = pageAllowed
-    ? (pageMap[active] || renderDashboard)
-    : renderDashboard;
+  const pageContent = pageMap[active] || renderDashboard;
 
   if (authLoading) {
     return (
@@ -2689,19 +2662,18 @@ export default function App() {
           <ChevronDown size={15} />
         </div>
         <nav className="side-nav">
-          {NAV.map((group) => {
-            const visibleItems = group.items.filter(([, , access]) =>
-              access === "owner"
-                ? isOwner
-                : access === "finance"
-                  ? isFinance
-                  : true,
-            );
-            if (!visibleItems.length) return null;
-            return (
+          {NAV.map((group) => (
             <div className="nav-group" key={group.group}>
               <div className="nav-label">{group.group}</div>
-              {visibleItems.map(([name, Icon]) => (
+              {group.items
+                .filter(([, , access]) =>
+                  access === "owner"
+                    ? isOwner
+                    : access === "finance"
+                      ? isFinance
+                      : true,
+                )
+                .map(([name, Icon]) => (
                   <button
                     key={name}
                     className={`nav-item ${active === name ? "active" : ""}`}
@@ -2716,8 +2688,7 @@ export default function App() {
                   </button>
                 ))}
             </div>
-            );
-          })}
+          ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="support-card">
