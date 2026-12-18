@@ -107,6 +107,7 @@ function PlatformAdminScreen({ currentUser, onSignOut }) {
   const [activeSection, setActiveSection] = useState(
     () => restoredWorkspace.activeSection || "Overview",
   );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [businesses, setBusinesses] = useState([]);
   const [businessesLoading, setBusinessesLoading] = useState(true);
   const [businessesError, setBusinessesError] = useState("");
@@ -545,28 +546,40 @@ function PlatformAdminScreen({ currentUser, onSignOut }) {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#f5f7f6",
-        color: "#17211b",
-        fontFamily:
-          'Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
-      }}
-    >
-      <aside
-        style={{
-          position: "fixed",
-          inset: "0 auto 0 0",
-          width: 250,
-          background: "#14251d",
-          color: "#fff",
-          padding: 22,
-          boxSizing: "border-box",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
+    <div className={`platform-admin-shell${mobileMenuOpen ? " menu-open" : ""}`}>
+      <style>{`
+        .platform-admin-shell{min-height:100vh;background:#f5f7f6;color:#17211b;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:hidden}
+        .platform-admin-sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:#14251d;color:#fff;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;z-index:60;overflow-y:auto;transition:transform .24s ease}
+        .platform-admin-main{margin-left:250px;min-height:100vh;padding:34px clamp(20px,4vw,54px);min-width:0;box-sizing:border-box}
+        .platform-admin-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:32px}
+        .platform-admin-mobilebar{display:none}
+        .platform-admin-scrim{display:none}
+        .platform-admin-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:16px;margin-bottom:22px}
+        .platform-admin-shell button{touch-action:manipulation}
+        @media(max-width:760px){
+          .platform-admin-sidebar{width:min(86vw,320px);padding:20px 18px;transform:translateX(-105%);box-shadow:18px 0 45px rgba(0,0,0,.18)}
+          .platform-admin-shell.menu-open .platform-admin-sidebar{transform:translateX(0)}
+          .platform-admin-scrim{display:block;position:fixed;inset:0;background:rgba(8,25,18,.58);border:0;padding:0;z-index:55;opacity:0;pointer-events:none;transition:opacity .2s ease}
+          .platform-admin-shell.menu-open .platform-admin-scrim{opacity:1;pointer-events:auto}
+          .platform-admin-main{margin-left:0;padding:0 16px 28px;width:100%;}
+          .platform-admin-mobilebar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;margin:0 -16px 22px;padding:0 16px;background:#fff;border-bottom:1px solid #e8eee9;position:sticky;top:0;z-index:40}
+          .platform-admin-mobilebar button{width:40px;height:40px;border:1px solid #e5ece6;border-radius:11px;background:#fff;color:#244b38;display:grid;place-items:center}
+          .platform-admin-mobilebar strong{font-size:14px;color:#20372e}
+          .platform-admin-mobilebar span{font-size:10px;color:#168653;font-weight:800;letter-spacing:.7px}
+          .platform-admin-header{flex-direction:column;gap:13px;margin-bottom:20px}
+          .platform-admin-header>span{align-self:flex-start}
+          .platform-admin-main [style*="minWidth: 760"]{min-width:640px!important}
+          .platform-admin-header h1{font-size:25px!important;line-height:1.15}
+          .platform-admin-header p{font-size:12px!important;line-height:1.5;max-width:560px}
+          .platform-admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;margin-bottom:14px}
+          .platform-admin-stat-grid>div{padding:15px!important;min-width:0}
+          .platform-admin-stat-grid>div b{font-size:17px!important;overflow-wrap:anywhere}
+          .platform-admin-main section{max-width:100%;min-width:0}
+        }
+        @media(max-width:390px){.platform-admin-main{padding-left:12px;padding-right:12px}.platform-admin-mobilebar{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}.platform-admin-stat-grid{gap:8px}.platform-admin-stat-grid>div{padding:12px!important}}
+      `}</style>
+      <button className="platform-admin-scrim" aria-label="Close navigation" onClick={() => setMobileMenuOpen(false)} />
+      <aside className="platform-admin-sidebar">
         <div
           style={{
             display: "flex",
@@ -620,7 +633,7 @@ function PlatformAdminScreen({ currentUser, onSignOut }) {
           {sections.map(({ name, icon: Icon }) => (
             <button
               key={name}
-              onClick={() => setActiveSection(name)}
+              onClick={() => { setActiveSection(name); setMobileMenuOpen(false); }}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -702,8 +715,13 @@ function PlatformAdminScreen({ currentUser, onSignOut }) {
           </button>
         </div>
       </aside>
-      <main style={{ marginLeft: 250, padding: "34px clamp(20px,4vw,54px)" }}>
-        <header
+      <main className="platform-admin-main">
+        <div className="platform-admin-mobilebar">
+          <button onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
+          <strong>stocknest</strong>
+          <span>PLATFORM ADMIN</span>
+        </div>
+        <header className="platform-admin-header"
           style={{
             display: "flex",
             alignItems: "center",
@@ -752,6 +770,7 @@ function PlatformAdminScreen({ currentUser, onSignOut }) {
         {activeSection === "Overview" ? (
           <>
             <div
+              className="platform-admin-stat-grid"
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit,minmax(205px,1fr))",
@@ -844,7 +863,7 @@ function PlatformAdminScreen({ currentUser, onSignOut }) {
                 management will be connected separately.
               </p>
               <button
-                onClick={() => setActiveSection("Businesses")}
+                onClick={() => { setActiveSection("Businesses"); setMobileMenuOpen(false); }}
                 style={{
                   border: 0,
                   borderRadius: 9,
