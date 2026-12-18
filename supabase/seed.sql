@@ -1,0 +1,3 @@
+-- Intentionally no production customer, user, shop or pricing seed data.
+-- Subscription plans and prices will be configured by the platform owner
+-- after the commercial plans and pricing have been agreed.
